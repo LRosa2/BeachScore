@@ -1,6 +1,7 @@
 package ch.beachscore.app.data
 
 import ch.beachscore.app.history.Lineup
+import ch.beachscore.app.input.OneButton
 import ch.beachscore.app.input.RemoteKeys
 import ch.beachscore.app.input.TapLock
 import ch.beachscore.app.score.Language
@@ -19,6 +20,8 @@ data class Settings(
     val tapLockMs: Long = TapLock.DEFAULT_MS,
     /** "Remote buttons" (3.4.0): learned keys for Blue point, Red point and Undo. */
     val remoteKeys: RemoteKeys = RemoteKeys(),
+    /** "Time between presses" for the one-button mode (3.6.0). See [OneButton]. */
+    val remoteClickGapMs: Long = OneButton.DEFAULT_GAP_MS,
     /**
      * The 3.3 toggle "Hardware buttons score points" was on and has not been handed over to
      * [remoteKeys] yet (the view model does that once it knows the sides; see [RemoteKeys.fromVolumeKeys]).
@@ -48,6 +51,7 @@ data class Settings(
         pointsPerSet = pointsPerSet.takeIf { it in MatchState.ALLOWED_TARGETS } ?: MatchState.DEFAULT_TARGET,
         tapLockMs = (tapLockMs.coerceIn(TapLock.MIN_MS, TapLock.MAX_MS) / TapLock.STEP_MS) * TapLock.STEP_MS,
         voiceMinConfidencePct = VoiceThreshold.sanitize(voiceMinConfidencePct),
+        remoteClickGapMs = OneButton.sanitizeGap(remoteClickGapMs),
         voicePauseMs = voicePauseMs.takeIf { it in HalfJoiner.PAUSE_CHOICES_MS } ?: HalfJoiner.DEFAULT_PAUSE_MS,
     )
 }

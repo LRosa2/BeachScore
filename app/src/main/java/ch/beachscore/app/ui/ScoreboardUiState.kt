@@ -19,8 +19,19 @@ data class SetWonUi(val winner: Team, val winnerPoints: Int, val loserPoints: In
 /** The most recent accepted point; [seq] changes on every point so the UI can re-run its flash. */
 data class PointFlash(val team: Team, val seq: Int)
 
-/** The last remote button press and what came of it; [seq] changes with every press. */
-data class RemotePress(val action: RemoteAction, val verdict: Verdict, val seq: Int)
+/**
+ * The last remote button press and what came of it; [seq] changes with every press.
+ * One-button mode (3.6.0): [presses] counted so far; while [counting], [action] is
+ * ONE_BUTTON and [verdict] null. A decided count that scores nothing (1 or 4+ presses) is
+ * ONE_BUTTON with a null verdict too; a scoring count names its point action.
+ */
+data class RemotePress(
+    val action: RemoteAction,
+    val verdict: Verdict?,
+    val seq: Int,
+    val presses: Int = 0,
+    val counting: Boolean = false,
+)
 
 /** Result of the last "Save" of the voice words. */
 sealed interface WordsSave {

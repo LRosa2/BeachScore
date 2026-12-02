@@ -47,6 +47,7 @@ class SettingsRepository(
                 prefs[REMOTE_KEYS] = new.remoteKeys.encode()
                 prefs.remove(HARDWARE_BUTTONS)
             }
+            prefs[REMOTE_CLICK_GAP_MS] = new.remoteClickGapMs
             prefs[VOICE_COMMANDS] = new.voiceCommands
             prefs[VOICE_MIN_CONFIDENCE_PCT] = new.voiceMinConfidencePct
             prefs.remove(VOICE_SENSITIVITY)
@@ -72,6 +73,7 @@ class SettingsRepository(
             tapLockMs = this[TAP_LOCK_MS] ?: defaults.tapLockMs,
             remoteKeys = RemoteKeys.decode(this[REMOTE_KEYS]),
             legacyVolumeKeys = this[REMOTE_KEYS] == null && this[HARDWARE_BUTTONS] == true,
+            remoteClickGapMs = this[REMOTE_CLICK_GAP_MS] ?: defaults.remoteClickGapMs,
             voiceCommands = this[VOICE_COMMANDS] ?: defaults.voiceCommands,
             // 3.4 stored a level name; it maps to its number until the slider is saved.
             voiceMinConfidencePct = this[VOICE_MIN_CONFIDENCE_PCT] ?: VoiceThreshold.fromLegacy(this[VOICE_SENSITIVITY])
@@ -97,6 +99,7 @@ class SettingsRepository(
         /** 3.3 and earlier: volume keys score left/right. Read once for the migration. */
         val HARDWARE_BUTTONS = booleanPreferencesKey("hardware_buttons")
         val REMOTE_KEYS = stringPreferencesKey("remote_keys")
+        val REMOTE_CLICK_GAP_MS = longPreferencesKey("remote_click_gap_ms")
         val VOICE_COMMANDS = booleanPreferencesKey("voice_commands")
         /** 3.4 and earlier: STRICT/NORMAL/RELAXED. Read for the migration only. */
         val VOICE_SENSITIVITY = stringPreferencesKey("voice_sensitivity")

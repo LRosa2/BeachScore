@@ -4,7 +4,9 @@ import android.view.KeyEvent
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import ch.beachscore.app.input.OneButton
 import ch.beachscore.app.input.RemoteAction
 import ch.beachscore.app.input.RemoteKeys
 import ch.beachscore.app.score.Language
@@ -49,6 +51,18 @@ class SettingsRepositoryRemoteTest {
         repo.update { it.copy(remoteKeys = keys) }
         assertEquals(keys, settings().remoteKeys)
         assertEquals("${KeyEvent.KEYCODE_MEDIA_NEXT}=BLUE_POINT,${KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE}=UNDO", store.data.first()[stringPreferencesKey("remote_keys")])
+    }
+
+    @Test
+    fun theOneButtonKeyAndItsGapAreStored() = runBlocking {
+        assertEquals(OneButton.DEFAULT_GAP_MS, settings().remoteClickGapMs)
+        val keys = RemoteKeys().assign(RemoteAction.ONE_BUTTON, KeyEvent.KEYCODE_VOLUME_UP)
+        repo.update { it.copy(remoteKeys = keys, remoteClickGapMs = 700) }
+        val s = settings()
+        assertEquals(RemoteAction.ONE_BUTTON, s.remoteKeys.actionFor(KeyEvent.KEYCODE_VOLUME_UP))
+        assertEquals(700L, s.remoteClickGapMs)
+        store.edit { it[longPreferencesKey("remote_click_gap_ms")] = 99_999 }
+        assertEquals(OneButton.MAX_GAP_MS, settings().remoteClickGapMs)
     }
 
     @Test

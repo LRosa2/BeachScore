@@ -38,6 +38,26 @@ class RemoteKeyInputTest {
     }
 
     @Test
+    fun `the one button key sends a click, not a command, and repeats are one press`() = runTest {
+        input.keys = input.keys.assign(RemoteAction.ONE_BUTTON, KeyEvent.KEYCODE_CAMERA)
+        val received = mutableListOf<ScoreCommand>()
+        val clicks = mutableListOf<Unit>()
+        val a = launch(UnconfinedTestDispatcher(testScheduler)) { input.commands.toList(received) }
+        val b = launch(UnconfinedTestDispatcher(testScheduler)) { input.clicks.toList(clicks) }
+        assertTrue(down(KeyEvent.KEYCODE_CAMERA))
+        assertTrue(down(KeyEvent.KEYCODE_CAMERA, repeat = 1))
+        assertTrue(down(KeyEvent.KEYCODE_CAMERA, repeat = 2))
+        assertTrue(up(KeyEvent.KEYCODE_CAMERA))
+        assertEquals(1, clicks.size)
+        assertTrue(received.isEmpty())
+        input.active = false
+        assertFalse(down(KeyEvent.KEYCODE_CAMERA), "inactive: passes through")
+        assertEquals(1, clicks.size)
+        a.cancel()
+        b.cancel()
+    }
+
+    @Test
     fun `mapped keys send team commands and are consumed`() = collecting { received, _ ->
         assertTrue(down(KeyEvent.KEYCODE_MEDIA_NEXT))
         assertTrue(up(KeyEvent.KEYCODE_MEDIA_NEXT))

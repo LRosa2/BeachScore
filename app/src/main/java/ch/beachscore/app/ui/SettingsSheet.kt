@@ -202,7 +202,7 @@ fun SettingsSheet(
 
                 TapLockSlider(settings.tapLockMs) { ms -> onChange { it.copy(tapLockMs = ms) } }
 
-                RemoteSection(settings, learning, onLearn, onCancelLearn, onClearRemote)
+                RemoteSection(settings, learning, onLearn, onCancelLearn, onClearRemote) { ms -> onChange { it.copy(remoteClickGapMs = ms) } }
 
                 VoiceSection(settings, voice, voicePermissionDenied, onVoiceToggle, onChange)
                 if (settings.voiceCommands) VoiceWordsEditor(settings, wordsSave, onSaveWords, onWordsEdited)

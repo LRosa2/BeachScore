@@ -13,7 +13,8 @@ The full design is in
 - Speaks the score after each point; can be switched off.
 - Sets to 15 or 21, win by two.
 - Remote buttons: learn any button of a Bluetooth media remote (or keyboard) for Blue point,
-  Red point and Undo.
+  Red point and Undo. A single button (e.g. a camera shutter remote) can serve both teams:
+  press twice for Blue, three times for Red; a single stray press does nothing.
 - Offline voice commands with configurable words, also inside longer speech and with a pause
   between the two words.
 - Microphone choice: automatic, phone, or USB / wired.

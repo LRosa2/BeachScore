@@ -3,11 +3,38 @@ package ch.beachscore.app.input
 import android.view.KeyEvent
 import ch.beachscore.app.score.Team
 
-/** What a remote button can do (3.4.0). Follows the team, not the court side. */
-enum class RemoteAction(val command: ScoreCommand) {
+/**
+ * What a remote button can do (3.4.0). Follows the team, not the court side. [ONE_BUTTON]
+ * (3.6.0) has no command of its own: its presses are counted (see [OneButton]).
+ */
+enum class RemoteAction(val command: ScoreCommand?) {
     BLUE_POINT(ScoreCommand.TeamPoint(Team.BLUE)),
     RED_POINT(ScoreCommand.TeamPoint(Team.RED)),
     UNDO(ScoreCommand.Undo),
+    ONE_BUTTON(null),
+}
+
+/**
+ * 3.6.0: one button for both teams. Presses are counted until none follows within the gap;
+ * then 2 presses are a Blue point, 3 a Red point, and 1 (a stray press) or 4+ nothing.
+ */
+object OneButton {
+    const val MIN_GAP_MS = 400L
+    const val MAX_GAP_MS = 2000L
+    const val STEP_GAP_MS = 100L
+    const val DEFAULT_GAP_MS = 1000L
+
+    fun actionFor(presses: Int): RemoteAction? = when (presses) {
+        2 -> RemoteAction.BLUE_POINT
+        3 -> RemoteAction.RED_POINT
+        else -> null
+    }
+
+    /** Clamped to the range, snapped to the nearest step. */
+    fun sanitizeGap(ms: Long): Long {
+        val clamped = ms.coerceIn(MIN_GAP_MS, MAX_GAP_MS)
+        return ((clamped + STEP_GAP_MS / 2) / STEP_GAP_MS) * STEP_GAP_MS
+    }
 }
 
 /** Keys with a translated name in the settings; the rest show as a letter or "Key 87". */

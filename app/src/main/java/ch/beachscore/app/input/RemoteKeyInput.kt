@@ -28,6 +28,10 @@ class RemoteKeyInput : CallbackScoreInput() {
     private val learnedFlow = MutableSharedFlow<Pair<RemoteAction, Int>>(extraBufferCapacity = 4)
     val learned: Flow<Pair<RemoteAction, Int>> = learnedFlow.asSharedFlow()
 
+    private val clicksFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 16)
+    /** 3.6.0: one press of a [RemoteAction.ONE_BUTTON] key; the view model counts them. */
+    val clicks: Flow<Unit> = clicksFlow.asSharedFlow()
+
     /** Keys whose down was consumed: their repeats and their up are consumed as well. */
     private val held = mutableSetOf<Int>()
 
@@ -52,7 +56,10 @@ class RemoteKeyInput : CallbackScoreInput() {
         if (!active) return false
         val mapped = keys.actionFor(keyCode) ?: return false
         held += keyCode
-        if (repeatCount == 0) emit(mapped.command)
+        if (repeatCount == 0) {
+            val command = mapped.command
+            if (command != null) emit(command) else clicksFlow.tryEmit(Unit)
+        }
         return true
     }
 }

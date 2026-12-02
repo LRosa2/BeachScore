@@ -6,6 +6,7 @@ import ch.beachscore.app.data.MatchStore
 import ch.beachscore.app.data.PersistedMatch
 import ch.beachscore.app.data.Settings
 import ch.beachscore.app.data.SettingsStore
+import ch.beachscore.app.input.OneButton
 import ch.beachscore.app.input.RemoteAction
 import ch.beachscore.app.input.RemoteKeyInput
 import ch.beachscore.app.input.RemoteKeys
@@ -83,6 +84,9 @@ class ScoreboardViewModel(
     private var panelOpen = false
     private var remoteJob: Job? = null
     private var remoteSeq = 0
+    /** One-button mode: presses counted so far, and the gap timer that decides them. */
+    private var clicks = 0
+    private var clickJob: Job? = null
     private var micPermission = false
     private var heardJob: Job? = null
     private var allPlayers: Map<Long, Player> = emptyMap()
@@ -120,6 +124,7 @@ class ScoreboardViewModel(
                     .collect { handle(it) }
             }
             launch { remoteKeys.commands.collect(::onRemote) }
+            launch { remoteKeys.clicks.collect { onClick() } }
             launch { remoteKeys.learned.collect { (action, keyCode) -> onLearned(action, keyCode) } }
             if (initialSettings.legacyVolumeKeys) launch { migrateVolumeKeys() }
         }
@@ -204,6 +209,7 @@ class ScoreboardViewModel(
     /** Activity started/stopped: voice listens only while the scoreboard is in the foreground. */
     fun onForegroundChanged(inForeground: Boolean) {
         foreground = inForeground
+        if (!inForeground) dropClicks()
         updateListening()
     }
 
@@ -224,6 +230,7 @@ class ScoreboardViewModel(
     /** "Assign": the next key press (from any device) is stored for [action]. */
     fun startLearning(action: RemoteAction) {
         remoteKeys.learning = action
+        dropClicks()
         _uiState.update { it.copy(learning = action) }
     }
 
@@ -344,8 +351,43 @@ class ScoreboardViewModel(
     private fun onRemote(command: ScoreCommand) {
         val verdict = handle(command)
         val action = RemoteAction.entries.first { it.command == command }
+        showRemote(RemotePress(action, verdict, ++remoteSeq))
+    }
+
+    /**
+     * One-button mode (3.6.0): a press of the shared button. The count is decided once no
+     * further press comes within the gap; see [OneButton].
+     */
+    private fun onClick() {
+        clicks++
+        showRemote(RemotePress(RemoteAction.ONE_BUTTON, null, ++remoteSeq, presses = clicks, counting = true))
+        clickJob?.cancel()
+        clickJob = viewModelScope.launch {
+            delay(settings.remoteClickGapMs)
+            val presses = clicks
+            clicks = 0
+            val action = OneButton.actionFor(presses)
+            val press = if (action != null) {
+                RemotePress(action, handle(action.command!!), ++remoteSeq, presses = presses)
+            } else {
+                RemotePress(RemoteAction.ONE_BUTTON, null, ++remoteSeq, presses = presses)
+            }
+            showRemote(press)
+        }
+    }
+
+    /** Forgets a count in progress (menu, picker, other screen, learning): it never scores later. */
+    private fun dropClicks() {
+        if (clickJob == null && clicks == 0) return
+        clickJob?.cancel()
+        clickJob = null
+        clicks = 0
+        if (_uiState.value.remotePress?.counting == true) _uiState.update { it.copy(remotePress = null) }
+    }
+
+    private fun showRemote(press: RemotePress) {
         remoteJob?.cancel()
-        _uiState.update { it.copy(remotePress = RemotePress(action, verdict, ++remoteSeq)) }
+        _uiState.update { it.copy(remotePress = press) }
         remoteJob = viewModelScope.launch {
             delay(REMOTE_VISIBLE_MS)
             _uiState.update { it.copy(remotePress = null) }
@@ -369,6 +411,7 @@ class ScoreboardViewModel(
 
     private fun updateRemoteActive() {
         remoteKeys.active = match != null && scoreboardVisible && !panelOpen
+        if (!remoteKeys.active) dropClicks()
     }
 
     private fun onPlayers(list: List<Player>) {

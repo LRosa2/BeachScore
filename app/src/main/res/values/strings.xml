@@ -32,6 +32,12 @@
     <string name="remote_press_a_button">Press a button on the remote…</string>
     <string name="remote_key_code">Key %1$d</string>
     <string name="remote_press">Remote: %1$s</string>
+    <string name="remote_one_button">One button: 2× Blue · 3× Red</string>
+    <string name="remote_one_button_hint">Press twice for a Blue point, three times for a Red point. A single press does nothing, so a bump by mistake never scores. The point counts once no further press follows within this time.</string>
+    <string name="remote_click_gap">Time between presses: %1$s s</string>
+    <string name="remote_counting">%1$d× …</string>
+    <string name="remote_counted">%1$d× %2$s</string>
+    <string name="remote_no_point">%1$d× – no point</string>
     <string name="key_volume_up">Volume +</string>
     <string name="key_volume_down">Volume −</string>
     <string name="key_volume_mute">Mute</string>

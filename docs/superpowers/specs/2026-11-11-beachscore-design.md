@@ -771,3 +771,44 @@ and `stop()` only swap the listening job. Order is unchanged: a new listen joins
 job before it loads, so two loads never overlap and a model in use is never closed under a
 recognizer. Not unit-testable (Vosk native code); checked on the emulator by switching screens
 during the load.
+
+## 3.6.0 — one button for both teams (added 2026-12-02)
+
+A single-button Bluetooth remote (a camera shutter) works well on court, but there is only
+one button, and a button worn during play gets pressed by accident. The shared button
+counts presses, and a single press never scores.
+
+### Settings
+
+- A fourth row under "Remote buttons": **One button: 2× Blue · 3× Red** / **Eine Taste:
+  2× Blau · 3× Rot**, learned and cleared like the others. A key belongs to one action only,
+  as before: learning it here takes it off Blue point / Red point / Undo, and the reverse.
+  So "the same key for both teams" is this row, not a key stored twice.
+- Under it: **Time between presses** / **Zeit zwischen den Drücken**, 0.4 to 2.0 s in steps
+  of 0.1 s, default 1.0 s (stored as `remote_click_gap_ms`, clamped and snapped on read).
+
+### Behaviour
+
+- Each press restarts the gap. When the gap passes without another press the count is
+  decided: **2 presses = Blue point, 3 = Red point, 1 or 4 and more = nothing**.
+  Red also waits for the gap (it does not fire on the third press), so a fourth press can
+  still cancel it and five quick presses never score Red and then Blue.
+- Cost: a point counts one gap after the last press (1 s by default). A shorter gap makes
+  it quicker but needs faster presses.
+- The decided point goes through the same handling as any remote press: tap lock (it may
+  end as "✗ locked"), set-won block, spoken score.
+- A held button is one press (auto-repeat ignored, as before).
+- A count in progress is dropped — it never scores later — when the menu or the lineup
+  picker opens, another screen is shown, the app goes to the background, or learning starts.
+- Other buttons (Blue point, Red point, Undo on a media remote) stay immediate alongside.
+- One-button mode has no Undo gesture; Undo is touch or another button.
+
+### Confirmation pill
+
+- While counting: "Remote: 2× …". Decided: "Remote: 2× Blue point ✓" (or "✗ locked"),
+  "Remote: 3× Red point ✓", or "Remote: 1× – no point" / "4× – no point".
+
+### Not verified
+
+Whether a given shutter remote sends one key press per physical press (some send two codes
+or a down/up pair per press) is not known from tests; the pill's count shows it on court.

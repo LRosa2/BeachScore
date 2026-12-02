@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,9 +32,12 @@ import ch.beachscore.app.R
 import ch.beachscore.app.data.Settings
 import ch.beachscore.app.input.KeyName
 import ch.beachscore.app.input.KnownKey
+import ch.beachscore.app.input.OneButton
 import ch.beachscore.app.input.RemoteAction
 import ch.beachscore.app.input.RemoteKeys
 import ch.beachscore.app.voice.Verdict
+import java.util.Locale
+import kotlin.math.roundToLong
 
 /** "Remote buttons": one row per action with its buttons, Assign/Cancel and Clear. */
 @Composable
@@ -40,6 +47,7 @@ fun RemoteSection(
     onLearn: (RemoteAction) -> Unit,
     onCancelLearn: () -> Unit,
     onClear: (RemoteAction) -> Unit,
+    onGapChange: (Long) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("remote_section")) {
         Text(stringResource(R.string.remote_buttons), style = MaterialTheme.typography.titleMedium)
@@ -72,9 +80,34 @@ fun RemoteSection(
                     Text(stringResource(R.string.remote_clear))
                 }
                 }
+                if (action == RemoteAction.ONE_BUTTON) ClickGapSlider(settings.remoteClickGapMs, onGapChange)
             }
         }
         Text(stringResource(R.string.remote_buttons_hint), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** 3.6.0: "Time between presses" for the one-button mode. Local while dragging, saved when released. */
+@Composable
+private fun ClickGapSlider(valueMs: Long, onChange: (Long) -> Unit) {
+    var dragging by remember(valueMs) { mutableFloatStateOf(valueMs.toFloat()) }
+    val shown = OneButton.sanitizeGap(dragging.roundToLong())
+    val steps = ((OneButton.MAX_GAP_MS - OneButton.MIN_GAP_MS) / OneButton.STEP_GAP_MS).toInt() - 1
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.remote_one_button_hint), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.remote_click_gap, String.format(Locale.ROOT, "%.1f", shown / 1000f)),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("remote_click_gap_label"),
+        )
+        Slider(
+            value = dragging,
+            onValueChange = { dragging = it },
+            onValueChangeFinished = { onChange(OneButton.sanitizeGap(dragging.roundToLong())) },
+            valueRange = OneButton.MIN_GAP_MS.toFloat()..OneButton.MAX_GAP_MS.toFloat(),
+            steps = steps,
+            modifier = Modifier.testTag("remote_click_gap"),
+        )
     }
 }
 
@@ -82,12 +115,14 @@ private val RemoteAction.tag: String get() = when (this) {
     RemoteAction.BLUE_POINT -> "blue"
     RemoteAction.RED_POINT -> "red"
     RemoteAction.UNDO -> "undo"
+    RemoteAction.ONE_BUTTON -> "one"
 }
 
 fun actionText(action: RemoteAction): Int = when (action) {
     RemoteAction.BLUE_POINT -> R.string.remote_blue_point
     RemoteAction.RED_POINT -> R.string.remote_red_point
     RemoteAction.UNDO -> R.string.remote_undo
+    RemoteAction.ONE_BUTTON -> R.string.remote_one_button
 }
 
 @Composable
@@ -145,10 +180,17 @@ fun RemoteIndicator(press: RemotePress?, modifier: Modifier = Modifier) {
                 .testTag("remote_press"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.remote_press, stringResource(actionText(last.action))), color = Color.White, fontSize = 18.sp)
+            val what = when {
+                last.presses == 0 -> stringResource(actionText(last.action))
+                last.counting -> stringResource(R.string.remote_counting, last.presses)
+                last.verdict == null -> stringResource(R.string.remote_no_point, last.presses)
+                else -> stringResource(R.string.remote_counted, last.presses, stringResource(actionText(last.action)))
+            }
+            Text(stringResource(R.string.remote_press, what), color = Color.White, fontSize = 18.sp)
             when (val verdict = last.verdict) {
                 is Verdict.Accepted -> Text("✓", color = Accepted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 is Verdict.Rejected -> Text("✗ ${stringResource(reasonText(verdict.reason))}", color = Rejected, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                null -> Unit
             }
         }
     }

@@ -30,8 +30,8 @@ android {
         applicationId = "ch.beachscore.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "3.5.1"
+        versionCode = 12
+        versionName = "3.6.0"
         // Shown in About: the build date (ISO), formatted by the app for its language.
         buildConfigField("String", "RELEASE_DATE", "\"${LocalDate.now()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
